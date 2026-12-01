@@ -1,9 +1,51 @@
+import { clientsClaim } from 'workbox-core';
+import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+import { ExpirationPlugin } from 'workbox-expiration';
+import { createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { NetworkFirst } from 'workbox-strategies';
+
+self.skipWaiting();
+clientsClaim();
+
+precacheAndRoute(self.__WB_MANIFEST);
+
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
+    denylist: [/^\/api\//],
+  }),
+);
+
+const useCachedPublicDataAfterServerError = {
+  fetchDidSucceed: ({ response }) => {
+    if (response.status >= 500) {
+      throw new Error(`Public API returned HTTP ${response.status}`);
+    }
+    return response;
+  },
+};
+
+registerRoute(
+  ({ request, url }) =>
+    request.method === 'GET' &&
+    /\/api\/v1\/(?:events|teachers|pricing)\/?$/.test(url.pathname),
+  new NetworkFirst({
+    cacheName: 'public-api-v1',
+    networkTimeoutSeconds: 3,
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [200] }),
+      new ExpirationPlugin({ maxEntries: 30, maxAgeSeconds: 60 * 60 }),
+      useCachedPublicDataAfterServerError,
+    ],
+  }),
+);
+
 self.addEventListener('push', (event) => {
   let data = {};
   if (event.data) {
     try {
       data = event.data.json();
-    } catch (e) {
+    } catch {
       data = { title: 'Nueva notificación', body: event.data.text() };
     }
   }
@@ -11,8 +53,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Música Más Vida';
   const options = {
     body: data.body || 'Tienes un nuevo mensaje.',
-    icon: data.icon || '/vite.svg',
-    badge: '/vite.svg',
+    icon: data.icon || '/icons/pwa-192.png',
+    badge: '/icons/pwa-192.png',
     data: {
       url: data.url || '/',
     },

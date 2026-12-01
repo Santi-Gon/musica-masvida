@@ -1,7 +1,13 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../common/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { RegisterUserDto } from './dto/register-user.dto';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 
@@ -75,6 +81,57 @@ export class AuthService {
         name: user.name,
         role: 'USER',
       },
+    };
+  }
+
+  async registerUser(dto: RegisterUserDto) {
+    const name = dto.name.trim();
+    const email = dto.email.trim().toLowerCase();
+
+    if (!name) {
+      throw new BadRequestException('El nombre es obligatorio');
+    }
+    if (Buffer.byteLength(dto.password, 'utf8') > 72) {
+      throw new BadRequestException(
+        'La contraseña no puede superar 72 bytes en UTF-8',
+      );
+    }
+
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email },
+    });
+    if (existingUser) {
+      throw new ConflictException('Ya existe una cuenta con ese correo');
+    }
+
+    const password = await bcrypt.hash(dto.password, 10);
+    let user: { id: string; email: string; name: string };
+    try {
+      user = await this.prisma.user.create({
+        data: { name, email, password },
+        select: { id: true, email: true, name: true },
+      });
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Ya existe una cuenta con ese correo');
+      }
+      throw error;
+    }
+
+    const accessToken = this.jwtService.sign({
+      sub: user.id,
+      email: user.email,
+      role: 'USER',
+    });
+
+    return {
+      accessToken,
+      user: { ...user, role: 'USER' },
     };
   }
 

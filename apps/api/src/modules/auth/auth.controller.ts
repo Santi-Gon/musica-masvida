@@ -1,7 +1,18 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Get, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Get,
+  UseGuards,
+  Req,
+  NotFoundException,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { MobileLoginDto } from './dto/mobile-login.dto';
+import { RegisterUserDto } from './dto/register-user.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @Controller('auth')
@@ -18,6 +29,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async loginUser(@Body() loginDto: LoginDto) {
     return this.authService.loginUser(loginDto);
+  }
+
+  @Post('user/register')
+  @HttpCode(HttpStatus.CREATED)
+  async registerUser(@Body() dto: RegisterUserDto) {
+    return this.authService.registerUser(dto);
   }
 
   @Post('mobile-qr')
@@ -41,6 +58,9 @@ export class AuthController {
   @Post('setup-user')
   @HttpCode(HttpStatus.CREATED)
   async setupUser() {
+    if (process.env.NODE_ENV === 'production') {
+      throw new NotFoundException();
+    }
     return this.authService.setupInitialUser();
   }
 

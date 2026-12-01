@@ -1,4 +1,8 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { createHash } from 'crypto';
@@ -134,6 +138,77 @@ describe('AuthService (white box)', () => {
     await expect(
       service.loginUser({ email: 'no@test.com', password: 'x' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  // ---------------- registro de alumno ----------------
+  it('registerUser crea una cuenta USER, normaliza el correo y guarda hash', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.create.mockImplementation(async ({ data }: any) => ({
+      id: 'u2',
+      email: data.email,
+      name: data.name,
+    }));
+
+    const result = await service.registerUser({
+      name: '  Nuevo Alumno ',
+      email: ' ALUMNO@EXAMPLE.COM ',
+      password: 'password-seguro',
+    });
+
+    const createData = prisma.user.create.mock.calls[0][0].data;
+    expect(createData.name).toBe('Nuevo Alumno');
+    expect(createData.email).toBe('alumno@example.com');
+    expect(createData.password).not.toBe('password-seguro');
+    expect(await bcrypt.compare('password-seguro', createData.password)).toBe(
+      true,
+    );
+    expect(jwt.sign).toHaveBeenCalledWith({
+      sub: 'u2',
+      email: 'alumno@example.com',
+      role: 'USER',
+    });
+    expect(result.user.role).toBe('USER');
+    expect(JSON.stringify(result)).not.toContain(createData.password);
+  });
+
+  it('registerUser rechaza un correo ya registrado', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      email: 'alumno@example.com',
+    });
+
+    await expect(
+      service.registerUser({
+        name: 'Alumno',
+        email: 'alumno@example.com',
+        password: 'password-seguro',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('registerUser traduce una carrera de correo duplicado a conflicto', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.create.mockRejectedValue({ code: 'P2002' });
+
+    await expect(
+      service.registerUser({
+        name: 'Alumno',
+        email: 'alumno@example.com',
+        password: 'password-seguro',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('registerUser rechaza contraseñas que exceden el límite de bcrypt', async () => {
+    await expect(
+      service.registerUser({
+        name: 'Alumno',
+        email: 'alumno@example.com',
+        password: 'á'.repeat(37),
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
   // ---------------- bootstrap ----------------

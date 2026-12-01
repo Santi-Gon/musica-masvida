@@ -10,7 +10,6 @@ export const Dashboard = () => {
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [setupMessage, setSetupMessage] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('accessToken'));
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [qrExpiresAt, setQrExpiresAt] = useState<string | null>(null);
@@ -19,27 +18,6 @@ export const Dashboard = () => {
     localStorage.removeItem('accessToken');
     setToken(null);
     navigate('/');
-  };
-
-  // Para pruebas: configurar usuario mock
-  const handleSetupUser = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/auth/setup-user`, {
-        method: 'POST',
-      });
-      const data = await res.json();
-      if (res.ok) {
-        localStorage.setItem('accessToken', data.accessToken);
-        setToken(data.accessToken);
-        setSetupMessage(data.message);
-      } else {
-        setError(data.message || 'Error al configurar usuario');
-      }
-    } catch (err) {
-      setError('Error de conexión');
-    }
-    setLoading(false);
   };
 
   const handleGenerateQr = async () => {
@@ -98,13 +76,13 @@ export const Dashboard = () => {
       
       {!token ? (
         <div style={{ padding: '1rem', border: '1px solid #ccc', borderRadius: '8px', marginBottom: '1rem' }}>
-          <h2>Paso 1: Iniciar Sesión (Mock)</h2>
-          <p>Para esta práctica, haz clic aquí para crear e iniciar sesión con un usuario de prueba.</p>
+          <h2>Inicia sesión con tu cuenta</h2>
+          <p>Necesitas una cuenta para generar el QR de acceso a la app móvil.</p>
           <button className="btn-secondary" onClick={() => navigate('/login')} style={{ marginBottom: '1rem' }}>
             Iniciar Sesión
           </button>
-          <button onClick={handleSetupUser} disabled={loading} style={{ padding: '0.5rem 1rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-            {loading ? 'Cargando...' : 'Crear Usuario de Prueba'}
+          <button className="btn-primary" onClick={() => navigate('/registro')}>
+            Crear cuenta
           </button>
           {error && <p style={{ color: 'red' }}>{error}</p>}
         </div>
@@ -142,7 +120,6 @@ export const Dashboard = () => {
               </div>
             )}
           </div>
-          {setupMessage && <p style={{ color: 'green' }}>{setupMessage}</p>}
           {error && <p style={{ color: 'red' }}>{error}</p>}
         </>
       )}

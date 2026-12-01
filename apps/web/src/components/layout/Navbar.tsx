@@ -83,8 +83,8 @@ export function Navbar() {
                 <button className="btn-ghost" onClick={() => navigate('/login')}>
                   Iniciar Sesión
                 </button>
-                <button className="btn-primary" onClick={() => navigate('/precios')}>
-                  Inscríbete
+                <button className="btn-primary" onClick={() => navigate('/registro')}>
+                  Crear cuenta
                 </button>
               </>
             )}
@@ -142,8 +142,8 @@ export function Navbar() {
                   <button className="btn-secondary" style={{ width: '100%' }} onClick={() => navigate('/login')}>
                     Iniciar Sesión
                   </button>
-                  <button className="btn-primary" style={{ width: '100%' }} onClick={() => navigate('/precios')}>
-                    Inscríbete Hoy
+                  <button className="btn-primary" style={{ width: '100%' }} onClick={() => navigate('/registro')}>
+                    Crear cuenta
                   </button>
                 </>
               )}

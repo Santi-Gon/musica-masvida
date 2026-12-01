@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
 import { Home } from './pages/Home/Home';
 import { Login } from './pages/Login/Login';
+import { Signup } from './pages/Signup/Signup';
 import { Dashboard } from './pages/Dashboard/Dashboard';
 import { Instruments } from './pages/Instruments/Instruments';
 import { Teachers } from './pages/Teachers/Teachers';
@@ -29,6 +30,7 @@ function App() {
 
       {/* Pages WITHOUT Navbar/Footer (standalone) */}
       <Route path="/login" element={<Login />} />
+      <Route path="/registro" element={<Signup />} />
 
       {/* Catch-all redirect */}
       <Route path="*" element={<Navigate to="/" replace />} />

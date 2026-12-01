@@ -166,10 +166,10 @@ export function Login() {
           <p style={{ margin: 0, fontSize: '0.9rem' }}>
             ¿No tienes cuenta?{' '}
             <button 
-              onClick={() => navigate('/')} 
+              onClick={() => navigate('/registro')} 
               style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontWeight: 600, cursor: 'pointer', padding: 0 }}
             >
-              Volver al inicio
+              Crear una cuenta
             </button>
           </p>
         </div>
